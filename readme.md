@@ -1,72 +1,72 @@
-# WLED usermod example
+# WLED Stripe Motion usermod
 
-This repository is a [GitHub template](https://docs.github.com/en/repositories/creating-and-managing-repositories/creating-a-repository-from-a-template) for building your own [WLED](https://github.com/wled/WLED) usermod as a standalone project. Create a new repository from it, add your code, link it to WLED, and make the world a brighter place!
+`Stripe Motion` is a custom WLED 2D effect that places animated parallel stripes over a solid background. It is intended for matrices and irregular installations represented as WLED 2D segments, including maps produced for WLED by tools such as SparkleMap.
 
-## Getting started
+## Current controls
 
-### 1. Create from template
+| WLED control | Purpose |
+| --- | --- |
+| Speed | Stripe travel speed |
+| Intensity / Thickness | Width of each stripe |
+| Custom 1 / Spacing | Gap between stripes |
+| Custom 2 / Angle | Vertical through diagonal to horizontal |
+| Reverse | Reverses travel direction |
+| Color 1 / Background | Solid background color |
+| Color 2 / Stripe | Stripe color |
 
-Click **Use this template** → **Create a new repository** on GitHub. You get a clean copy to start building your project from. Then:
+Angle uses the standard 8-bit WLED custom slider: `0` is vertical, approximately `128` is a 45-degree diagonal, and `255` is horizontal.
 
-- Rename `usermod_example.cpp` to something descriptive (e.g. `my_sensor.cpp`)
-- Rename the class inside from `MyExampleUsermod` to match
-- Update `"name"` in `library.json` to match your repository name
+This first version uses two solid WLED colors. Independent background and stripe palettes are planned for a later version because standard WLED effect metadata exposes one palette selector, not two independent palette selectors.
 
-### 2. Wire it into your WLED build
+## Requirements
 
-Clone your new repository alongside your WLED checkout:
+- WLED with usermod support
+- An ESP32-class controller is recommended for 2D effects
+- A configured WLED 2D matrix or 2D segment
+- PlatformIO for compiling custom firmware
 
-```
-~/projects/
+A 1D segment is supported as a fallback and displays moving bands, but angle has no meaningful effect in 1D.
+
+## Local development
+
+Clone this repository alongside a WLED checkout:
+
+```text
+projects/
   WLED/
-  wled-usermod-my_sensor/
-    library.json
-    my_sensor.cpp
+  wled-usermod-stripe-motion/
 ```
 
-In `platformio_override.ini` inside the WLED folder, add a `symlink://` reference to your local clone:
+Add a local reference to `WLED/platformio_override.ini`. Replace the environment with the one appropriate for the target controller:
 
 ```ini
-[env:esp32dev]
+[env:esp32dev_stripe_motion]
 extends = env:esp32dev
 custom_usermods =
   ${env:esp32dev.custom_usermods}
-  symlink:///home/you/projects/wled-usermod-my_sensor
+  symlink://C:/path/to/projects/wled-usermod-stripe-motion
 ```
 
-Add both projects to the same VS Code workspace if you want to edit them together. PlatformIO picks up your changes on each build.
+Windows paths in a `symlink://` reference should use forward slashes.
 
-### 3. Share it
+Build and upload the `esp32dev_stripe_motion` environment from PlatformIO. Back up the WLED configuration and presets before flashing custom firmware.
 
-Tag your working version and add your usermod to the [Community Usermods page](https://kno.wled.ge/advanced/community-usermods/) by sending a PR to [WLED-Docs](https://github.com/wled/WLED-Docs).  Other developers can add your usermod to their builds by adding your repository to their build's `custom_usermods`!
+## Git-based build reference
+
+After publishing this repository, it can also be added directly:
 
 ```ini
 custom_usermods =
   ${env:esp32dev.custom_usermods}
-  https://github.com/you/wled-usermod-my_sensor.git#v1.0.0
+  https://github.com/YOUR-USER/wled-usermod-stripe-motion.git#main
 ```
 
+## Files
 
-## What's in this repo
+- `stripe_motion.cpp`: effect implementation and usermod registration
+- `library.json`: PlatformIO library manifest; `libArchive` must remain `false`
+- `.github/workflows/build.yml`: compiles the usermod against current WLED on pushes, pull requests, manual runs, and a nightly schedule
 
-**`library.json`** — PlatformIO library manifest. The `"libArchive": false` setting is required; without it the build will fail. Add any library dependencies here.
+## Status
 
-**`usermod_example.cpp`** — A fully annotated example covering all available lifecycle hooks:
-
-| Method | When called |
-|---|---|
-| `setup()` | Once at boot, after config is loaded, before WiFi |
-| `connected()` | Each time WiFi (re)connects |
-| `loop()` | Every main loop iteration |
-| `addToJsonInfo()` | When `/json/info` is requested |
-| `addToJsonState()` / `readFromJsonState()` | On `/json/state` get/post |
-| `addToConfig()` / `readFromConfig()` | Persistent settings in `cfg.json` |
-| `appendConfigData()` | When the Usermod Settings page renders |
-| `handleOverlayDraw()` | Just before each LED strip update |
-| `handleButton()` | On button events |
-| `onMqttMessage()` / `onMqttConnect()` | MQTT events |
-| `onStateChange()` | When WLED state changes |
-
-`REGISTER_USERMOD(instance)` at the bottom of the file handles self-registration — there is no `usermods_list.cpp` to edit.
-
-For full documentation see the [WLED Custom Features](https://kno.wled.ge/advanced/custom-features/) page.
+Version `0.1.0` is an initial implementation intended for compile testing and hardware validation before public release.
