@@ -83,6 +83,10 @@ public:
   void setup() override {
     strip.addEffect(255, &mode_stripe_motion, _data_FX_STRIPE_MOTION);
   }
+
+  // Usermod::loop() is pure virtual in current WLED builds, so every
+  // usermod must provide it even when no recurring background work is needed.
+  void loop() override {}
 };
 
 static StripeMotionUsermod stripeMotionUsermod;
