@@ -1,30 +1,36 @@
-name: Build against WLED
+name: Build WLED firmware
 
 on:
   push:
     branches: ["**"]
   pull_request:
   schedule:
-    - cron: '0 4 * * *'   # nightly at 04:00 UTC
+    - cron: '0 4 * * *'
   workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout usermod
+      - name: Checkout Stripe Motion usermod
         uses: actions/checkout@v6
         with:
           path: usermod
           persist-credentials: false
 
-      - name: Checkout WLED
+      - name: Checkout current upstream WLED
         uses: actions/checkout@v6
         with:
           repository: wled/WLED
           path: WLED
           persist-credentials: false
+
+      - name: Record source revisions
+        id: versions
+        shell: bash
+        run: |
+          echo "wled_sha=$(git -C WLED rev-parse --short=12 HEAD)" >> "$GITHUB_OUTPUT"
+          echo "usermod_sha=$(git -C usermod rev-parse --short=12 HEAD)" >> "$GITHUB_OUTPUT"
 
       - name: Cache PlatformIO packages
         uses: actions/cache@v5
@@ -36,10 +42,45 @@ jobs:
       - name: Install PlatformIO
         run: pip install platformio
 
-      - name: Configure usermod build
+      - name: Configure ESP32 Stripe Motion build
+        shell: bash
         run: |
-          printf '[env:ci]\nextends = env:esp32dev\ncustom_usermods = file://${{ github.workspace }}/usermod\n' \
-            >> WLED/platformio_override.ini
+          cat >> WLED/platformio_override.ini <<EOF
+          [env:stripe_motion_esp32]
+          extends = env:esp32dev
+          custom_usermods =
+            file://${{ github.workspace }}/usermod
+          EOF
 
-      - name: Build
-        run: platformio run -d WLED -e ci
+      - name: Build firmware
+        run: platformio run -d WLED -e stripe_motion_esp32
+
+      - name: Prepare firmware artifact
+        shell: bash
+        run: |
+          set -euo pipefail
+          OUT="WLED/.pio/build/stripe_motion_esp32"
+          mkdir -p artifact
+          test -f "$OUT/firmware.bin"
+          cp "$OUT/firmware.bin" artifact/WLED_ESP32_Stripe_Motion_OTA.bin
+          cp usermod/library.json artifact/stripe-motion-library.json
+          PLATFORMIO_VERSION="$(platformio --version)"
+          cat > artifact/BUILD-INFO.txt <<EOF
+          WLED source: https://github.com/wled/WLED
+          WLED commit: ${{ steps.versions.outputs.wled_sha }}
+          Stripe Motion commit: ${{ steps.versions.outputs.usermod_sha }}
+          PlatformIO: ${PLATFORMIO_VERSION}
+          Environment: stripe_motion_esp32
+          Base environment: esp32dev
+          Intended update method: WLED web interface OTA
+          Firmware file: WLED_ESP32_Stripe_Motion_OTA.bin
+          EOF
+          sha256sum artifact/WLED_ESP32_Stripe_Motion_OTA.bin > artifact/SHA256SUMS.txt
+
+      - name: Upload installable firmware
+        uses: actions/upload-artifact@v6
+        with:
+          name: WLED-ESP32-Stripe-Motion-${{ steps.versions.outputs.wled_sha }}
+          path: artifact/
+          if-no-files-found: error
+          retention-days: 30
