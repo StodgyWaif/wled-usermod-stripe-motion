@@ -1,6 +1,6 @@
 {
   "name": "wled-usermod-stripe-motion",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Animated angled stripe effect for WLED 2D segments",
   "keywords": ["wled", "usermod", "effect", "2d", "stripes", "palette"],
   "license": "EUPL-1.2",
