@@ -1,44 +1,60 @@
 # WLED Stripe Motion
 
-Stripe Motion is a custom animated stripe effect for WLED 2D segments. It draws parallel foreground stripes over a solid background and provides controls for stripe width, stripe count, angle, movement speed, and direction.
-
-The center of the Angle slider produces vertical stripes. Moving the slider left applies a negative angle, and moving it right applies a positive angle.
+Stripe Motion is a custom animated stripe effect for WLED 2D segments. It draws parallel stripes over a background and supports solid colors, palette-colored stripes, palette-colored backgrounds, adjustable stripe width and count, signed angle control, and reversible movement.
 
 ## Features
 
 - Animated parallel stripes for WLED 2D segments
 - Adjustable movement speed
 - Adjustable foreground stripe width
-- Adjustable number of stripes
+- Adjustable stripe count
 - Signed angle control centered on vertical
-- Reverse movement option
-- Independent solid background and stripe colors
-- A basic 1D fallback mode
-- GitHub Actions workflow for compiling an ESP32 OTA firmware image
+- Reverse movement direction
+- Solid or palette-colored foreground stripes
+- Solid or palette-colored background
+- Independent solid fallback colors for the background and stripes
+- Basic 1D fallback mode
+- GitHub Actions workflow for building a generic ESP32 OTA image
 
-## Controls
+## Effect controls
 
 | WLED control | Purpose |
 | --- | --- |
 | Speed | Controls stripe travel speed |
-| Stripe Width | Sets the percentage of each repeating stripe cell occupied by the foreground stripe color |
+| Stripe Width | Sets the percentage of each repeating cell occupied by the foreground stripe |
 | Stripe Count | Sets approximately 1 to 24 stripes across the projected canvas |
 | Angle | Center is vertical; left applies a negative angle; right applies a positive angle |
-| Reverse | Reverses the direction of stripe travel |
-| Background | WLED Color 1 |
-| Stripe | WLED Color 2 |
+| Reverse | Reverses geometric stripe movement |
+| Palette Stripes | Uses the selected WLED palette for foreground stripes |
+| Palette Background | Uses the selected WLED palette for the background |
+| Background | Solid background color and background palette fallback |
+| Stripe | Solid stripe color and stripe palette fallback |
+| Color palette | Standard WLED palette used by enabled palette modes |
 
-### Stripe width examples
+The three option buttons appear at the bottom of the expanded effect panel. Depending on the WLED interface version, the effect-list row may not display a vertical three-dot options indicator even though the option buttons are present and functional.
 
-Stripe Width and Stripe Count are independent.
+## Color modes
 
-- At approximately 25% Stripe Width, the foreground stripe occupies about one-quarter of each repeating cell and the background occupies about three-quarters.
-- At approximately 50%, the foreground and background are approximately equal in width.
-- At approximately 75%, the foreground stripe occupies about three-quarters of each repeating cell.
+| Palette Stripes | Palette Background | Result |
+| --- | --- | --- |
+| Off | Off | Solid background and solid stripes |
+| On | Off | Solid background and palette-colored stripes |
+| Off | On | Palette-colored background and solid stripes |
+| On | On | Palette-colored background and palette-colored stripes |
 
-The implemented width range is approximately 2% to 98%, so both colors remain visible at the slider extremes.
+When both palette modes are enabled, background sampling is shifted by half a palette cycle to help distinguish the background from the foreground stripes.
 
-### Angle behavior
+## Stripe width
+
+Stripe Width controls the foreground duty cycle independently of Stripe Count.
+
+- Approximately 25% produces narrow foreground stripes and a background about three times wider.
+- Approximately 50% produces roughly equal foreground and background widths.
+- Approximately 75% produces wide foreground stripes and a narrow background.
+
+The implemented range is approximately 2% to 98%, ensuring that both regions remain visible at the slider extremes.
+
+## Angle behavior
 
 | Slider position | Approximate result |
 | --- | --- |
@@ -57,11 +73,11 @@ The exact centered WLED slider value is 128.
 - A configured WLED 2D matrix or 2D segment
 - PlatformIO when compiling locally
 
-Stripe Motion is primarily intended for 2D use. A 1D segment displays moving bands, but the Angle control has no meaningful visual effect in 1D mode.
+Stripe Motion is primarily intended for 2D use. A 1D segment displays moving bands, but Angle has no meaningful visual effect in 1D mode.
 
 ## Tested configuration
 
-Stripe Motion v0.2.0 has been tested with:
+Stripe Motion v0.4.0 has been tested with:
 
 - WLED 17.0.0-dev
 - Original ESP32, processor ESP32-D0WD-V3
@@ -70,11 +86,11 @@ Stripe Motion v0.2.0 has been tested with:
 - WLED 2D mapping with 4,840 logical positions
 - A SparkleMap-generated LED map
 
-Other ESP32 variants and installation sizes may work, but they have not yet been hardware-tested by the project author. ESP8266 is not currently listed as supported.
+Other ESP32 variants and installation sizes may work but have not yet been hardware-tested by the project author. ESP8266 is not currently listed as supported.
 
 ## Installation from source
 
-The recommended installation method is to compile the usermod with WLED from reviewed source.
+Compiling from reviewed source is the recommended installation method.
 
 Clone this repository alongside a WLED checkout:
 
@@ -96,21 +112,21 @@ custom_usermods =
 
 Windows paths in a `symlink://` reference should use forward slashes.
 
-Build and upload the `esp32dev_stripe_motion` environment using PlatformIO.
-
 The repository can also be referenced directly from GitHub:
 
 ```ini
 custom_usermods =
   ${env:esp32dev.custom_usermods}
-  https://github.com/StodgyWaif/wled-usermod-stripe-motion.git#v0.2.0
+  https://github.com/StodgyWaif/wled-usermod-stripe-motion.git#v0.4.0
 ```
 
-## Building with GitHub Actions
+Build and upload the selected PlatformIO environment.
 
-The included workflow compiles WLED with Stripe Motion for the generic 4 MB `esp32dev` target and publishes a downloadable artifact.
+## GitHub Actions build
 
-A successful workflow artifact contains:
+The included workflow compiles current upstream WLED with Stripe Motion for the generic 4 MB `esp32dev` target. Each artifact records the exact WLED and Stripe Motion commits used for that build.
+
+A successful artifact contains:
 
 ```text
 WLED_ESP32_Stripe_Motion_OTA.bin
@@ -119,18 +135,16 @@ SHA256SUMS.txt
 stripe-motion-library.json
 ```
 
-`WLED_ESP32_Stripe_Motion_OTA.bin` is intended for a normal OTA update through the WLED web interface on compatible original ESP32 hardware.
+The generic `esp32dev` image is not intended for ESP32-C3, ESP32-S2, ESP32-S3, ESP8266, Ethernet-specific builds, or controllers requiring a specialized WLED environment.
 
-The generic `esp32dev` image is not intended for ESP32-C3, ESP32-S2, ESP32-S3, ESP8266, or controllers requiring a specialized WLED build environment.
-
-## Installing an OTA firmware image
+## OTA installation
 
 Before installing custom firmware, back up:
 
 - WLED configuration
 - WLED presets
 - LED map files such as `ledmap.json`
-- Any usermod-specific settings
+- Usermod-specific settings
 
 Then:
 
@@ -140,54 +154,56 @@ Then:
 4. Select `WLED_ESP32_Stripe_Motion_OTA.bin`.
 5. Start the update.
 6. Do not disconnect power or network access during the upload and restart.
-7. After WLED restarts, confirm the LED configuration, 2D map, usermod settings, and presets before operating at high brightness.
+7. After WLED restarts, confirm LED preferences, the 2D map, usermod settings, and presets before operating at high brightness.
 
 Only install a precompiled image when its target matches the controller. Building from reviewed source is preferred.
 
 ## Limitations
 
-- Stripe Motion is primarily designed for WLED 2D segments.
-- Version 0.2.0 uses two solid WLED colors. Independent foreground and background palettes are not yet supported.
-- Performance depends on controller capability, logical matrix size, map complexity, and other enabled WLED features.
-- The current implementation calculates the stripe projection for every logical pixel each frame.
-- Hardware testing has currently been performed only on an original 4 MB ESP32.
-- Existing presets created with an earlier version may retain slider values that produce different results after control behavior changes.
+- Primarily designed for WLED 2D segments
+- Uses the segment's one selected WLED palette for both palette modes
+- Does not provide two independently selectable palettes
+- Palette color motion is tied to effect speed at a slower rate
+- Reverse changes geometric stripe motion but does not reverse palette color motion
+- Performance depends on controller capability, logical matrix size, mapping complexity, and other enabled WLED features
+- Hardware-tested only on an original 4 MB ESP32 so far
+- Presets from earlier versions may retain slider or checkbox values that behave differently after updates
 
 ## Security notice
 
-WLED usermods are native C++ code compiled directly into WLED firmware. Usermods run with access to the controller's hardware, network, and memory and are not sandboxed.
+WLED usermods are native C++ code compiled directly into WLED firmware. Usermods run with access to controller hardware, network, and memory and are not sandboxed.
 
-Review third-party source code before compiling or installing it. Prefer firmware built from reviewed source, verify published checksums when available, and keep configuration and preset backups before flashing.
+Review third-party source before compiling or installing it. Prefer firmware built from reviewed source, verify published checksums, and retain configuration and preset backups before flashing.
 
 ## Files
 
-- `stripe_motion.cpp`: Stripe Motion effect and usermod registration
+- `stripe_motion.cpp`: effect implementation and usermod registration
 - `library.json`: PlatformIO library manifest
-- `.github/workflows/build.yml`: GitHub Actions firmware build workflow
-- `LICENSE`: Project license
+- `.github/workflows/build.yml`: GitHub Actions firmware workflow
+- `LICENSE`: project license
 
-The `libArchive` value in `library.json` must remain `false` so the usermod registers correctly with WLED.
+The `libArchive` value in `library.json` must remain `false` so self-registration works correctly with WLED.
 
 ## Reporting issues
 
-When reporting a problem, include:
+Please include:
 
-- WLED version and commit, if known
+- WLED version and commit
 - Stripe Motion release or commit
 - ESP32 variant and flash size
 - Physical LED count
 - Logical 2D dimensions
 - LED map in use
 - Approximate frames per second
-- Relevant Stripe Motion slider values
-- Whether the issue also occurs on a normal rectangular matrix
+- Stripe Motion settings and palette mode
+- Whether the issue occurs on a normal rectangular matrix
 - Screenshots, video, build logs, or serial output when applicable
 
 ## License
 
-Stripe Motion is licensed under the European Union Public Licence, EUPL-1.2 or later. See `LICENSE` for the full license text.
+Stripe Motion is licensed under the European Union Public Licence, EUPL-1.2 or later. See `LICENSE` for the complete license text.
 
-WLED is a separate project and is also distributed under the EUPL-1.2 or later. A firmware binary containing both WLED and Stripe Motion remains subject to WLED's license requirements. When distributing a compiled firmware image, make the corresponding source code and build information available.
+WLED is a separate project distributed under EUPL-1.2 or later. A firmware binary containing both WLED and Stripe Motion remains subject to WLED's license requirements. When distributing compiled firmware, make the corresponding source and build information available.
 
 ## Acknowledgments
 
