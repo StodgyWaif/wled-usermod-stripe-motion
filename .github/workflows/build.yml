@@ -18,11 +18,11 @@ jobs:
           path: usermod
           persist-credentials: false
 
-      - name: Checkout tested upstream WLED
+      - name: Checkout upstream WLED
         uses: actions/checkout@v6
         with:
           repository: wled/WLED
-          ref: 0e1f77a899d7
+          ref: main
           path: WLED
           persist-credentials: false
 
